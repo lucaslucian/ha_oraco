@@ -43,6 +43,13 @@ for(const tab of ["overview","ports","history","sfp","mac","vlan","protection","
   assert.doesNotThrow(()=>panel.render(),"Rendering tab "+tab);
   assert.ok(panel.shadowRoot.innerHTML.includes("HoraInfo"));
 }
+sw.oui.sources={"oui.csv":{status:"failed",error:"HTTP 418"},
+  github_oui_mirror:{status:"ok",count:40316}};
+panel.tab="system";
+panel.render();
+assert.match(panel.shadowRoot.innerHTML,/Falha · HTTP 418/);
+assert.match(panel.shadowRoot.innerHTML,/Espelho do oui.csv/);
+assert.match(panel.shadowRoot.innerHTML,/verificação diária/);
 panel.tab="ports";
 panel.portModal={switchId:sw.id,number:"1"};
 assert.doesNotThrow(()=>panel.render(),"Port modal");

@@ -309,24 +309,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data["_vendor_refresh_scheduled"] = True
         async def refresh_oui():
             try:
-                stamp = datetime.fromisoformat(vendors.last_updated) if vendors.last_updated else None
-                if stamp is None or datetime.now(timezone.utc) - stamp >= timedelta(days=30):
-                    count = await vendors.refresh(async_get_clientsession(hass))
+                count = await vendors.refresh(async_get_clientsession(hass))
+                if count:
                     _LOGGER.info("HoraInfo IEEE OUI prefixes available: %d", count)
-                    if count:
-                        for item in hass.data.get(DOMAIN, {}).values():
-                            if not isinstance(item, HoracoCoordinator):
-                                continue
-                            await item.inventory.reclassify(vendors)
-                            item.cache["mac"] = item.inventory.summary()
-                            if item.history_db:
-                                try:
-                                    await item.history_db.reclassify_inventory(vendors)
-                                    await item.history_db.record_inventory(item.inventory.history.values())
-                                    item.cache["mac"].update(await item.history_db.inventory_summary())
-                                except Exception as history_err:
-                                    _LOGGER.warning("HoraInfo MAC vendor database update failed: %s", type(history_err).__name__)
-                            item.async_set_updated_data(dict(item.cache))
+                    for item in hass.data.get(DOMAIN, {}).values():
+                        if not isinstance(item, HoracoCoordinator):
+                            continue
+                        await item.inventory.reclassify(vendors)
+                        item.cache["mac"] = item.inventory.summary()
+                        if item.history_db:
+                            try:
+                                await item.history_db.reclassify_inventory(vendors)
+                                await item.history_db.record_inventory(item.inventory.history.values())
+                                item.cache["mac"].update(await item.history_db.inventory_summary())
+                            except Exception as history_err:
+                                _LOGGER.warning("HoraInfo MAC vendor database update failed: %s", type(history_err).__name__)
+                        item.async_set_updated_data(dict(item.cache))
             except Exception as exc:
                 _LOGGER.debug("IEEE vendor registry update failed: %s", type(exc).__name__)
             finally:

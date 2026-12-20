@@ -887,7 +887,16 @@ class HaOracoPanel extends HTMLElement {
           +'<div><small>Prefixos carregados</small><strong>'+this.escape(Number(oui.prefix_count||0).toLocaleString("pt-BR"))+'</strong></div>'
           +'<div><small>Última atualização</small><strong class="system-date">'+time(oui.last_updated)+'</strong></div>'
           +'<div><small>Última tentativa</small><strong class="system-date">'+time(oui.last_attempt)+'</strong></div></div>'
-          +(sources.length?sources.map(([name,detail])=>'<div class="kv"><span>'+this.escape(name)+'</span><b>'+this.escape(detail.status)+(detail.count!==undefined?' · '+this.escape(detail.count)+' registros':'')+(detail.error?' · '+this.escape(detail.error):'')+'</b></div>').join(""):'<p class="section-subtitle">Ainda não há detalhes da tentativa nesta sessão. A base carregada anteriormente continua disponível.</p>')
+          +sources.map(([name,detail])=>{
+            const label=name==="github_oui_mirror"?"Espelho do oui.csv (GitHub)":name;
+            const result=detail.status==="ok"
+              ?Number(detail.count).toLocaleString("pt-BR")+" prefixos"
+              :"Falha · "+(detail.error||"Erro desconhecido");
+            return '<div class="kv"><span>'+this.escape(label)+'</span><b>'+this.escape(result)+'</b></div>';
+          }).join("")
+          +(!sources.length?'<p class="section-subtitle">Aguardando a primeira tentativa de atualização.</p>':"")
+          +(sources.some(([,detail])=>detail.status==="failed")
+            ?'<p class="section-subtitle">Os prefixos já carregados continuam disponíveis. A próxima verificação diária tentará baixar os arquivos pendentes.</p>':"")
           +'</section>';
         const changes=sw.recent_changes||[];
         const labels={sfp:"SFP+",vlan_ports:"VLANs",isolation:"Isolamento",stp_ports:"STP por porta",storm_control:"Storm Control",stp_global:"STP global",aggregation:"Agregação"};
