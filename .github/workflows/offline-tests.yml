@@ -1,10 +1,21 @@
-name: Offline validation
+name: HoraInfo
+
 on:
   push:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'LICENSE']
   pull_request:
+    branches: [main]
+    paths-ignore: ['**/*.md', 'LICENSE']
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: horainfo-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   parsers-and-frontend:
     runs-on: ubuntu-latest
@@ -46,3 +57,15 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
+
+  chromium-responsive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node devtools/test_browser_responsiveness.cjs
